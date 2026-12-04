@@ -10,6 +10,11 @@ function Products() {
   const [loading, setLoading] = useState(true)
   const user = JSON.parse(localStorage.getItem("user"))
 
+  const [cart, setCart] = useState(() => {
+  const savedCart = localStorage.getItem("cart")
+  return savedCart ? JSON.parse(savedCart) : []
+})
+
   useEffect(() => {
     const fetchProducts = async () => {
       try {
@@ -73,7 +78,64 @@ useEffect(() => {
   }
 }, [products])
 
+const saveCart = (updatedCart) => {
+  setCart(updatedCart)
+  localStorage.setItem("cart", JSON.stringify(updatedCart))
+}
 
+const addToCart = (product) => {
+  if (!user) {
+    alert("Please login to add products to cart!")
+    navigate("/login")
+    return
+  }
+
+  if (user.role !== "customer") {
+    alert("Only customers can add products to cart!")
+    return
+  }
+
+  saveCart([
+    ...cart,
+    {
+      ...product,
+      cartQuantity: 1,
+    },
+  ])
+
+  alert("Product added to cart!")
+}
+
+const updateQuantity = (product, change) => {
+  const existingItem = cart.find(
+    (item) => item._id === product._id
+  )
+
+  if (!existingItem) return
+
+  const newQuantity =
+    (existingItem.cartQuantity || 1) + change
+
+  if (newQuantity > product.stock) {
+    alert("Available stock limit reached!")
+    return
+  }
+
+  if (newQuantity <= 0) {
+    saveCart(
+      cart.filter((item) => item._id !== product._id)
+    )
+    return
+  }
+
+  const updatedCart = cart.map((item) =>
+    item._id === product._id
+      ? { ...item, cartQuantity: newQuantity }
+      : item
+  )
+
+  saveCart(updatedCart)
+}
   const filteredProducts = products.filter((product) => {
     const productName = product.name || ""
     const description = product.description || ""
@@ -214,56 +276,117 @@ useEffect(() => {
                     </p>
                   )}
 
-                <div className="mt-5">
-                  <button
-                    onClick={() => {
-                      if (!user) {
-                        alert("Please login to add products to cart!")
-                        navigate("/login")
-                        return
-                      }
+                
+<div className="mt-5 flex items-center gap-2">
 
-                      if (user.role !== "customer") {
-                        alert("Only customers can add products to cart!")
-                        return
-                      }
+  <button
+    onClick={() => {
+      if (!user) {
+        alert("Please login to add products to cart!")
+        navigate("/login")
+        return
+      }
 
-                      const savedCart = localStorage.getItem("cart")
-                      const cart = savedCart ? JSON.parse(savedCart) : []
+      if (user.role !== "customer") {
+        alert("Only customers can add products to cart!")
+        return
+      }
 
-                      const existingItem = cart.find(
-                        (item) => item._id === product._id
-                      )
+      const savedCart = localStorage.getItem("cart")
+      const currentCart = savedCart ? JSON.parse(savedCart) : []
 
-                      let updatedCart
+      const existingItem = currentCart.find(
+        (item) => item._id === product._id
+      )
 
-                      if (existingItem) {
-                        updatedCart = cart.map((item) =>
-                          item._id === product._id
-                            ? {
-                                ...item,
-                                cartQuantity: item.cartQuantity + 1,
-                              }
-                            : item
-                        )
-                      } else {
-                        updatedCart = [
-                          ...cart,
-                          {
-                            ...product,
-                            cartQuantity: 1,
-                          },
-                        ]
-                      }
+      if (existingItem) {
+        if (existingItem.cartQuantity >= product.stock) {
+          alert("Available stock limit reached!")
+          return
+        }
 
-                      localStorage.setItem("cart", JSON.stringify(updatedCart))
-                      alert("Product added to cart!")
-                    }}
-                    className="w-full rounded-lg bg-green-600 px-4 py-3 font-semibold text-white hover:bg-green-700"
-                  >
-                    Add to Cart
-                  </button>
-                </div>
+        const updatedCart = currentCart.map((item) =>
+          item._id === product._id
+            ? { ...item, cartQuantity: item.cartQuantity + 1 }
+            : item
+        )
+
+        setCart(updatedCart)
+        localStorage.setItem("cart", JSON.stringify(updatedCart))
+
+      } else {
+        const updatedCart = [
+          ...currentCart,
+          { ...product, cartQuantity: 1 },
+        ]
+
+        setCart(updatedCart)
+        localStorage.setItem("cart", JSON.stringify(updatedCart))
+      }
+    }}
+    className="flex-1 rounded-lg bg-green-600 px-3 py-3 font-semibold text-white hover:bg-green-700"
+  >
+    Add to Cart
+  </button>
+
+  {cart.some((item) => item._id === product._id) && (
+
+    <div className="flex items-center gap-2 rounded-lg border border-green-600 px-2 py-2">
+
+      <button
+        onClick={() => {
+  const existingItem = cart.find(
+    (item) => item._id === product._id
+  )
+
+  if (existingItem.cartQuantity === 1) {
+    const updatedCart = cart.filter(
+      (item) => item._id !== product._id
+    )
+
+    setCart(updatedCart)
+    localStorage.setItem("cart", JSON.stringify(updatedCart))
+  } else {
+    const updatedCart = cart.map((item) =>
+      item._id === product._id
+        ? { ...item, cartQuantity: item.cartQuantity - 1 }
+        : item
+    )
+
+    setCart(updatedCart)
+    localStorage.setItem("cart", JSON.stringify(updatedCart))
+  }
+}}
+      >
+        −
+      </button>
+
+      <span className="font-bold">
+        {cart.find((item) => item._id === product._id)?.cartQuantity}
+      </span>
+
+      <button
+        onClick={() => {
+          const updatedCart = cart.map((item) =>
+            item._id === product._id &&
+            item.cartQuantity < product.stock
+              ? { ...item, cartQuantity: item.cartQuantity + 1 }
+              : item
+          )
+
+          setCart(updatedCart)
+          localStorage.setItem("cart", JSON.stringify(updatedCart))
+        }}
+        className="px-2 text-xl font-bold text-green-700"
+      >
+        +
+      </button>
+
+    </div>
+  )}
+
+</div>
+
 
 
                 </div>
