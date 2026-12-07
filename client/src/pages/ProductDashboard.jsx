@@ -252,11 +252,7 @@ function ProductDashboard() {
 
     setSelectedImage(null)
 
-    setImagePreview(
-      product.image
-        ? `https://hunarhub-backend-hjv6.onrender.com${product.image}`
-        : ""
-    )
+    setImagePreview(product.image || "")
 
     window.scrollTo({
       top: 0,

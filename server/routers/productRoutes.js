@@ -29,7 +29,7 @@ router.post(
 
     res.status(200).json({
       message: "Image uploaded successfully",
-      imageUrl: `/uploads/products/${req.file.filename}`,
+      imageUrl: req.file.path,
     })
   }
 )
