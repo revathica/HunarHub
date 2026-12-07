@@ -213,17 +213,23 @@ const updateQuantity = (product, change) => {
               >
 
                 <div className="h-48 overflow-hidden bg-green-100">
-                {product.image ? (
-                  <img
-                    src={`https://hunarhub-backend-hjv6.onrender.com${product.image}`}
-                    alt={product.name}
-                    className="h-full w-full object-cover"
-                  />
-                ) : (
-                  <div className="flex h-full items-center justify-center text-6xl">
-                    🛍️
-                  </div>
-                )}
+                
+            {product.image ? (
+              <img
+                src={
+                  product.image.startsWith("http")
+                    ? product.image
+                    : `https://hunarhub-backend-hjv6.onrender.com${product.image}`
+                }
+                alt={product.name}
+                className="h-full w-full object-cover"
+              />
+            ) : (
+              <div className="flex h-full items-center justify-center text-6xl">
+                🛍️
+              </div>
+            )}
+
               </div>
 
                 <div className="p-6">
